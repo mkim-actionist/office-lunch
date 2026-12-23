@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Office Lunch</title>
+<meta name="robots" content="noindex"/>
+<meta name="theme-color" content="#2C5985"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Lunch"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<link rel="icon" href="icon-180.png"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --blue:#2C5985;--teal:#32759A;--green:#40826D;--orange:#EB5E28;--red:#DB3A34;
+  --ink:#282828;--paper:#FEFDFA;--fill:#ECECEC;--tint:#BCE4D8;--line:#BFBFBF;--line2:#808080;
+}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.4;background:var(--paper);color:var(--ink);min-height:100vh;}
+button,input{font:inherit;color:inherit;}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px;}
+[hidden]{display:none!important;}
+
+header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 0;}
+.bar{max-width:640px;margin:0 auto;}
+.top{display:flex;align-items:baseline;gap:8px;padding-bottom:12px;}
+.top h1{font-size:20px;font-weight:700;}
+.ver{font-size:12px;}
+.top .link{color:#fff;}
+.tabs{display:flex;gap:20px;}
+.tab{background:none;border:0;border-bottom:4px solid transparent;color:#fff;padding:8px 0 10px;min-height:44px;}
+.tab[aria-selected=true]{border-color:#fff;font-weight:700;}
+.link{background:none;border:0;text-decoration:underline;padding:8px 0;color:var(--blue);font-size:14px;}
+
+main{max-width:640px;margin:0 auto;padding:20px 16px calc(env(safe-area-inset-bottom) + 88px);}
+.demo{background:var(--fill);}
+.demo .bar{padding:8px 16px;display:flex;gap:4px 16px;flex-wrap:wrap;align-items:center;font-size:14px;}
+.demo .link{padding:4px 0;}
+
+.day{border-top:3px solid var(--blue);padding:14px 0 32px;}
+.day h2{font-size:20px;}
+.when{margin-top:2px;font-size:14px;}
+.opts{margin-top:14px;display:grid;gap:8px;}
+.opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;text-align:left;background:#fff;border:1px solid var(--line2);border-radius:4px;overflow:hidden;}
+.opt>*{position:relative;}
+.opt .fillbar{position:absolute;inset:0 auto 0 0;background:var(--tint);opacity:.6;transition:width .3s;}
+.opt .mark{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--blue);display:grid;place-items:center;background:#fff;font-size:14px;font-weight:700;color:#fff;line-height:1;}
+.opt .nm{flex:1;overflow-wrap:anywhere;}
+.opt .ct{font-variant-numeric:tabular-nums;font-weight:700;}
+.opt.on{border:2px solid var(--blue);padding:9px 13px;}
+.opt.on .mark{background:var(--blue);}
+.opt.on .nm{font-weight:700;}
+.opt:disabled{cursor:default;opacity:1;}
+.opt.out{background:var(--fill);}
+.msg{margin-top:12px;font-size:14px;}
+.need{border-left:4px solid var(--orange);padding-left:10px;}
+.result{margin-top:14px;background:var(--blue);color:#fff;padding:14px 16px;border-radius:4px;}
+.result b{display:block;font-size:22px;line-height:1.25;overflow-wrap:anywhere;}
+.empty{padding:40px 0;text-align:center;}
+.empty h2{font-size:20px;margin-bottom:8px;}
+.empty p{max-width:34ch;margin:0 auto 20px;}
+
+.btn{min-height:46px;padding:10px 18px;border-radius:4px;border:1px solid var(--blue);background:#fff;color:var(--blue);font-weight:700;}
+.btn.p{background:var(--blue);color:#fff;}
+.btn:disabled{opacity:.55;}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center;}
+
+.week{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.week .btn{padding:8px 14px;}
+.week strong{text-align:center;}
+label,.lab{display:block;font-size:14px;font-weight:700;margin-top:14px;margin-bottom:4px;}
+input{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line2);border-radius:4px;background:#fff;-webkit-appearance:none;appearance:none;}
+.orow{display:flex;gap:8px;margin-bottom:8px;}
+.orow .btn{flex:none;width:46px;padding:0;}
+.hint{font-size:14px;margin:-2px 0 8px;}
+.err{border-left:4px solid var(--red);padding-left:10px;margin-top:12px;font-size:14px;}
+.count{margin-top:22px;background:var(--fill);padding:14px 16px;border-radius:4px;}
+.count .big{font-size:40px;font-weight:700;line-height:1;color:var(--blue);}
+.count dl{margin-top:12px;font-size:14px;}
+.count dt{font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:8px;}
+.count dd{overflow-wrap:anywhere;}
+
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:4px;opacity:0;pointer-events:none;transition:.2s;width:max-content;max-width:calc(100vw - 32px);z-index:9;}
+#toast.show{opacity:1;transform:translate(-50%,0);}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;}}
+
+.cant{font-size:14px;font-weight:700;}
+.opt.no .nm{text-decoration:line-through;}
+.diet{margin-top:12px;width:100%;}
+.needs{margin-top:14px;border:2px solid var(--orange);border-radius:4px;background:#fff;padding:10px 14px;font-size:14px;}
+.needs strong{font-size:16px;}
+.needs li{margin:8px 0 0 18px;overflow-wrap:anywhere;}
+dialog{margin:auto;width:min(480px,calc(100vw - 24px));max-height:88vh;overflow:auto;border:0;border-radius:6px;padding:20px 18px;background:var(--paper);color:var(--ink);font:inherit;}
+dialog::backdrop{background:rgba(40,40,40,.6);}
+dialog h2{font-size:20px;}
+.chk{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 14px;margin:8px 0 0;border:1px solid var(--line2);border-radius:4px;background:#fff;font-size:16px;font-weight:400;cursor:pointer;}
+.chk input{appearance:auto;-webkit-appearance:auto;width:24px;min-height:0;height:24px;padding:0;flex:none;accent-color:var(--red);}
+.chk span{overflow-wrap:anywhere;}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+.chip{min-height:44px;padding:8px 14px;border:1px solid var(--blue);border-radius:99px;background:#fff;text-align:left;overflow-wrap:anywhere;max-width:100%;}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700;}
+.chip.del{border-color:var(--red);}
+.empty .err{display:inline-block;margin:18px auto 0;text-align:left;}
+
+/* ============ PARTY MODE (body.party) ============ */
+.emo,#sky,#buddy{display:none;}
+.acts{margin-left:auto;display:flex;gap:14px;}
+.party{--pi:#2b1055;font-family:"Baloo 2","Chalkboard SE","Comic Sans MS",sans-serif;color:var(--pi);font-size:18px;font-weight:600;
+  background:linear-gradient(var(--s1),var(--s2) 50%,var(--s3)) fixed;overflow-x:hidden;}
+#sky .tile{position:absolute;inset:0;background:var(--tile) 0 0/90px 90px;opacity:.55;animation:drift 9s linear infinite;}
+@keyframes drift{to{background-position:90px 90px}}
+.party #sky{display:block;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0;}
+#sky .sun{position:absolute;right:-110px;top:70px;width:300px;height:300px;border-radius:50%;background:var(--big);animation:spin 24s linear infinite;}
+#sky i{position:absolute;bottom:-60px;font-style:normal;animation:rise linear infinite;}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes rise{to{transform:translateY(-120vh) rotate(1turn)}}
+@keyframes wob{50%{transform:translateY(-6px) rotate(5deg)}}
+@keyframes jig{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes boing{0%,100%{transform:translateY(0) scale(1.06,.94)}50%{transform:translateY(-16px) scale(.95,1.06)}}
+@keyframes stripes{to{background-position:113px 0}}
+.party header{position:relative;z-index:1;background:repeating-linear-gradient(45deg,var(--h1) 0 20px,var(--h2) 20px 40px,var(--h1) 40px 60px,var(--h2) 60px 80px);background-size:113px 113px;animation:stripes 5s linear infinite;border-bottom:5px solid var(--pi);}
+.party .top{flex-wrap:wrap;align-items:center;}
+.party .top h1{font-size:min(29px,7.4vw);line-height:1.1;font-weight:800;white-space:nowrap;}
+.party h1 span{display:inline-block;-webkit-text-stroke:7px var(--pi);paint-order:stroke fill;animation:wob 1.1s ease-in-out infinite;}
+.party header .link{white-space:nowrap;}
+.party header .link,.party .ver{color:var(--pi);background:#fff;border-radius:99px;padding:5px 12px;text-decoration:none;font-weight:700;border:3px solid var(--pi);}
+.party .ver{padding:1px 8px;}
+.party .tabs{gap:8px;}
+.party .tab{background:#fff;border:4px solid var(--pi);border-bottom:0;border-radius:18px 18px 0 0;color:var(--pi);padding:6px 16px;font-weight:700;}
+.party .tab[aria-selected=true]{background:var(--pop);border-color:var(--pi);}
+.party .demo{position:relative;z-index:1;background:var(--pop);border-bottom:5px solid var(--pi);}
+.party .demo .link{color:var(--pi);font-weight:800;}
+.party #buddy{position:relative;z-index:1;display:flex;align-items:center;gap:14px;max-width:640px;margin:0 auto;padding:26px 16px 0;}
+#buddy svg{flex:none;width:122px;height:122px;animation:var(--mv) infinite;transform-origin:var(--org,50% 100%);}
+#buddy.yay svg{animation-duration:.45s;}
+@keyframes rock{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(16deg)}}
+@keyframes roll{0%,100%{transform:translateX(-7px) rotate(-28deg)}50%{transform:translateX(9px) rotate(28deg)}}
+@keyframes twirl{0%,45%{transform:rotate(0)}100%{transform:rotate(1turn)}}
+@keyframes squish{0%,100%{transform:scale(1.12,.82)}50%{transform:scale(.94,1.08)}}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(-6deg)}25%,75%{transform:translateY(-16px)}50%{transform:translateY(0) rotate(6deg)}}
+@keyframes puff{0%,100%{transform:scale(.9)}50%{transform:scale(1.08)}}
+@keyframes slurp{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(7deg) translateY(-6px)}}
+@keyframes simmer{0%,100%{transform:translate(-2px,0) rotate(-2deg)}25%{transform:translate(2px,-3px) rotate(2deg)}50%{transform:translate(-2px,-5px)}75%{transform:translate(2px,-1px) rotate(-2deg)}}
+.wipe{position:fixed;inset:0;z-index:15;pointer-events:none;}
+#buddy p{position:relative;background:#fff;border:4px solid var(--pi);border-radius:26px;padding:12px 18px;font-size:21px;line-height:1.2;font-weight:800;}
+#buddy p::before{content:"";position:absolute;left:-13px;top:50%;width:18px;height:18px;margin-top:-9px;background:#fff;border:solid var(--pi);border-width:0 0 4px 4px;transform:rotate(45deg);}
+.party main{position:relative;z-index:1;}
+.party .day{background:#fff;border:5px solid var(--pi);border-radius:34px;padding:20px 16px 22px;margin-bottom:32px;box-shadow:0 10px 0 var(--pi);}
+.party .day:nth-of-type(odd){background:var(--c1);}
+.party .day:nth-of-type(even){background:var(--c2);}
+.party h2{font-size:28px;line-height:1.1;font-weight:800;color:var(--hd);}
+.party .when,.party .msg,.party .hint,.party .count dl{font-size:16px;}
+.party .opts{gap:15px;}
+.party .opt{min-height:70px;border:4px solid var(--pi);border-radius:var(--rad);box-shadow:0 6px 0 var(--pi);font-size:20px;font-weight:700;background:var(--o1);transition:transform .1s,box-shadow .1s;}
+.party .opt:nth-child(4n+2){background:var(--o2);}
+.party .opt:nth-child(4n+3){background:var(--o3);}
+.party .opt:nth-child(4n+4){background:var(--o4);}
+.party .opt.out{background:#d9e4f5;}
+.party .opt:not(:disabled):active{transform:translateY(6px);box-shadow:0 0 0 var(--pi);}
+.party .opt .fillbar{background:repeating-linear-gradient(45deg,#fff 0 10px,transparent 10px 20px);opacity:.5;}
+.party .opt .mark{display:none;}
+.party .emo{display:block;flex:none;font-size:36px;line-height:1;}
+.party .opt.on{padding:10px 14px;border:4px solid var(--pi);outline:5px solid var(--pop);animation:jig .5s ease-in-out infinite;}
+.party .opt.on .emo{animation:wob .5s ease-in-out infinite;}
+.party .opt .ct{background:#fff;border:3px solid var(--pi);border-radius:99px;min-width:42px;padding:2px 8px;text-align:center;font-weight:800;}
+.party .result{background:var(--hd);border:4px solid var(--pi);border-radius:26px;text-align:center;animation:jig .8s ease-in-out infinite;}
+.party .result b{font-size:32px;font-weight:800;}
+.party .btn{border:4px solid var(--pi);border-radius:99px;color:var(--pi);font-weight:800;box-shadow:0 5px 0 var(--pi);}
+.party .btn:not(:disabled):active{transform:translateY(5px);box-shadow:none;}
+.party .btn.p{background:var(--pop);color:var(--pi);}
+.party input{border:4px solid var(--pi);border-radius:18px;}
+.party main .link{color:var(--pi);font-size:16px;font-weight:800;}
+.party .count{background:#fff;border:4px dashed var(--hd);border-radius:26px;}
+.party .count .big{font-size:76px;font-weight:800;color:var(--hd);}
+.party .needs{border:4px solid var(--pi);border-radius:22px;background:var(--pop);font-size:16px;}
+.party .chip{border:3px solid var(--pi);font-size:17px;font-weight:700;background:#fff;}
+.party .chip[aria-pressed=true]{background:var(--o2);color:var(--pi);box-shadow:0 4px 0 var(--pi);}
+.party .chip.del{background:#ffd9d6;}
+.party dialog{border:5px solid var(--pi);border-radius:34px;background:var(--c1);color:var(--pi);}
+.party .chk{border:4px solid var(--pi);border-radius:22px;font-size:18px;font-weight:700;}
+.party .cant{font-size:16px;}
+.party .need,.party .err{border-left-width:8px;}
+.party .empty{background:#fff;border:5px solid var(--pi);border-radius:34px;padding:32px 20px;box-shadow:0 10px 0 var(--pi);}
+.party #toast{background:var(--pop);color:var(--pi);border:4px solid var(--pi);border-radius:99px;font-weight:800;font-size:19px;}
+.pop{position:fixed;z-index:20;pointer-events:none;font-size:34px;line-height:1;}
+@media (prefers-reduced-motion:reduce){.party *,.party *::before{animation:none!important;}#sky i{display:none;}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="top"><h1>Office Lunch</h1><span class="ver" id="ver"></span><span class="acts"><button class="link" id="partybtn"></button><button class="link" id="signout" hidden>Sign out</button></span></div>
+    <div class="tabs" role="tablist" id="tabs" hidden>
+      <button class="tab" role="tab" id="tab-vote">Vote</button>
+      <button class="tab" role="tab" id="tab-manage">Manage menu</button>
+    </div>
+  </div>
+</header>
+<div class="demo" id="demo" hidden><div class="bar"><span>Demo with made-up people. Nothing is saved.</span><button class="link" id="demoswitch"></button></div></div>
+<div id="sky" aria-hidden="true"><div class="tile"></div><div class="sun"></div></div>
+<div id="buddy" aria-hidden="true">
+  <svg viewBox="0 0 120 120" fill="none" stroke="#2b1055" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" id="bod"></svg><p id="say"></p>
+</div>
+<main id="main"></main>
+<dialog id="diet" aria-labelledby="diet-h"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+// ============ SETTINGS: paste your values here (see SETUP.md) ============
+const FIREBASE = {
+  apiKey: "AIzaSyBdMxverOytVa5m_baIinbgXZh-y_2nHYo",
+  authDomain: "office-lunch-38bea.firebaseapp.com",
+  projectId: "office-lunch-38bea",
+  appId: "1:883688193371:web:aef817c87a20ce643aae7e"
+};
+const GOOGLE_CLIENT_ID = "883688193371-35rd0v8fcec308vv16t1ler6uegrn832.apps.googleusercontent.com";            // ends in .apps.googleusercontent.com
+const WORK_DOMAIN = "actionistconsulting.com"; // also listed in firestore.rules
+const OFFICE_DAYS = [2, 4];             // 2 = Tuesday, 4 = Thursday
+const VERSION = "v6";                   // bump on every update
+// ========================================================================
+
+const DEMO = !FIREBASE.apiKey;
+const SDK = "https://www.gstatic.com/firebasejs/12.0.0/";
+const $ = id => document.getElementById(id);
+
+// Builds elements with textContent, so names and menu items can't inject HTML
+function el(tag, props, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) n[k] = v;
+    else if (k === "class") n.className = v;
+    else if (k === "value") n.value = v;
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) n.append(c);
+  return n;
+}
+let toastT;
+function toast(m) {
+  ($("diet").open ? $("diet") : document.body).append($("toast")); // stay in front of the pop-up
+  $("toast").textContent = m; $("toast").classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.remove("show"), 3000);
+}
+
+// ============ DATES ============
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const monday = d => addDays(d, -((d.getDay() + 6) % 7));
+const dayName = s => fromIso(s).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+const timeName = ms => new Date(ms).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const localInput = ms => { const d = new Date(ms); return `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const defaultCutoff = s => { const d = addDays(fromIso(s), -1); d.setHours(12, 0, 0, 0); return d.getTime(); };
+function firstWeek() {
+  const now = new Date(), m = monday(now);
+  const last = addDays(m, OFFICE_DAYS[OFFICE_DAYS.length - 1] - 1);
+  return iso(now) > iso(last) ? addDays(m, 7) : m;
+}
+
+// ============ VOTE MATH ============
+const OUT = "out", OTHER = "other"; // OTHER = coming in, but can't eat anything on the menu
+function tally(day, votes) {
+  const n = Object.fromEntries(day.options.map(o => [o.id, 0]));
+  let coming = 0;
+  for (const v of votes) { if (v.choice === OUT) continue; coming++; if (v.choice in n) n[v.choice]++; }
+  const max = Math.max(0, ...Object.values(n));
+  const lead = max ? day.options.filter(o => n[o.id] === max) : [];
+  const picked = lead.find(o => o.id === day.winner);
+  return { n, coming, max, lead, winner: lead.length === 1 ? lead[0] : picked || null };
+}
+const isOpen = day => Date.now() < day.closesAt;
+const people = n => n === 1 ? "1 person" : n + " people";
+
+// ============ STATE ============
+const S = { user: null, manager: false, ready: false, loaded: false, tab: "vote", days: {}, votes: {}, needs: {}, people: [], saved: null, editSaved: false, week: firstWeek(), drafts: {}, err: "" };
+let store;
+
+// ============ STORE: FIREBASE ============
+async function firebaseStore() {
+  const [A, U, F] = await Promise.all(["app", "auth", "firestore"].map(m => import(`${SDK}firebase-${m}.js`)));
+  const app = A.initializeApp(FIREBASE), auth = U.getAuth(app), db = F.getFirestore(app);
+  let stops = [], voteStops = {}, needStops = {};
+  const fail = e => { console.error(e); S.err = "Could not load lunch data. Check your connection and reopen the app."; render(); };
+  const home = () => location.origin + location.pathname.replace(/index\.html$/, "");
+
+  // Full-page Google sign-in: works inside home-screen apps, where popups are unreliable.
+  async function finishSignIn() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.has("id_token") && !h.has("error")) return;
+    history.replaceState(null, "", location.pathname);
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem("lunchAuth") || "{}"); localStorage.removeItem("lunchAuth"); } catch (e) {}
+    const t = h.get("id_token");
+    if (!t) { S.err = "Sign-in was cancelled. Try again."; return; }
+    try {
+      const part = t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      const claims = JSON.parse(atob(part));
+      if (!saved.state || saved.state !== h.get("state") || claims.nonce !== saved.nonce) throw new Error("state mismatch");
+      await U.signInWithCredential(auth, U.GoogleAuthProvider.credential(t));
+    } catch (e) { console.error(e); S.err = "Sign-in did not finish. Try again."; }
+  }
+  function syncVotes() {
+    for (const date of Object.keys(S.days)) {
+      if (voteStops[date]) continue;
+      voteStops[date] = F.onSnapshot(F.collection(db, "days", date, "votes"), q => {
+        S.votes[date] = q.docs.map(d => ({ uid: d.id, ...d.data() })); render();
+      }, fail);
+      // Food restrictions are private: managers load everyone's, coworkers can only load their own
+      const col = F.collection(db, "days", date, "needs");
+      needStops[date] = S.manager ? F.onSnapshot(col, q => { S.needs[date] = q.docs.map(d => ({ uid: d.id, ...d.data() })); render(); }, fail)
+        : F.onSnapshot(F.doc(col, S.user.uid), d => { S.needs[date] = d.exists() ? [{ uid: d.id, ...d.data() }] : []; render(); }, fail);
+    }
+  }
+  function stopAll() { stops.forEach(f => f()); [voteStops, needStops].forEach(m => Object.values(m).forEach(f => f())); stops = []; voteStops = {}; needStops = {}; }
+
+  return {
+    async start() {
+      await finishSignIn();
+      U.onAuthStateChanged(auth, async u => {
+        stopAll(); Object.assign(S, { user: null, manager: false, loaded: false, days: {}, votes: {}, needs: {}, people: [], saved: null, editSaved: false, drafts: {}, tab: "vote" });
+        if (u) {
+          const email = (u.email || "").toLowerCase();
+          if (!email.endsWith("@" + WORK_DOMAIN)) {
+            S.err = `Use your @${WORK_DOMAIN} account. You signed in as ${email}.`;
+            await U.signOut(auth); S.ready = true; return render();
+          }
+          try {
+            const { claims } = await u.getIdTokenResult();
+            S.user = { uid: u.uid, email: u.email, name: claims.name || u.email }; S.err = "";
+            S.manager = (await F.getDoc(F.doc(db, "managers", email))).exists();
+            await F.setDoc(F.doc(db, "people", u.uid), { name: S.user.name, email: u.email });
+          } catch (e) { S.ready = true; return fail(e); }
+          stops.push(F.onSnapshot(F.query(F.collection(db, "days"), F.where("date", ">=", iso(monday(new Date())))), q => {
+            S.days = {}; q.forEach(d => { const x = d.data(); S.days[d.id] = { ...x, closesAt: x.closesAt.toMillis() }; });
+            S.loaded = true; syncVotes(); render();
+          }, fail));
+          // Saved lunches sit beside the menus as days/_options, so the same manager-only write rule covers them
+          if (S.manager) stops.push(F.onSnapshot(F.doc(db, "days", "_options"), d => { S.saved = d.exists() ? d.data().names || [] : null; render(); }, fail));
+          if (S.manager) stops.push(F.onSnapshot(F.collection(db, "people"), q => { S.people = q.docs.map(d => ({ uid: d.id, ...d.data() })); render(); }, fail));
+        }
+        S.ready = true; render();
+      });
+    },
+    signIn() {
+      const r = () => crypto.randomUUID(), saved = { nonce: r(), state: r() };
+      localStorage.setItem("lunchAuth", JSON.stringify(saved));
+      location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({
+        client_id: GOOGLE_CLIENT_ID, redirect_uri: home(), response_type: "id_token", scope: "openid email profile",
+        nonce: saved.nonce, state: saved.state, hd: WORK_DOMAIN,
+        ...(S.err && { prompt: "select_account" }) })); // show the account picker only after a failed or wrong-account sign-in
+    },
+    signOut: () => U.signOut(auth),
+    vote: (date, choice) => F.setDoc(F.doc(db, "days", date, "votes", S.user.uid), { choice, name: S.user.name, email: S.user.email, at: F.serverTimestamp() }),
+    saveNeed: (date, need) => { const ref = F.doc(db, "days", date, "needs", S.user.uid);
+      return need ? F.setDoc(ref, { ...need, name: S.user.name, email: S.user.email, at: F.serverTimestamp() }) : F.deleteDoc(ref); },
+    addSaved: names => F.setDoc(F.doc(db, "days", "_options"), { names: F.arrayUnion(...names) }, { merge: true }),
+    dropSaved: name => F.setDoc(F.doc(db, "days", "_options"), { names: S.saved ? F.arrayRemove(name) : savedList().filter(n => n !== name) }, { merge: true }),
+    saveDay: (date, d) => F.setDoc(F.doc(db, "days", date), { ...d, date, optionIds: d.options.map(o => o.id), closesAt: F.Timestamp.fromMillis(d.closesAt) })
+  };
+}
+
+// ============ STORE: DEMO ============
+function demoStore() {
+  const names = ["Avery Demo", "Blake Demo", "Casey Demo", "Devon Demo", "Emery Demo", "Finley Demo", "Harper Demo", "Jordan Demo"];
+  return {
+    async start() {
+      S.user = { uid: "me", name: "You", email: "you@example.com" };
+      S.people = [S.user, ...names.map((name, i) => ({ uid: "p" + i, name }))];
+      const picks = [["a", "a", "b", "a", OUT, "c"], ["b", "b", "a", OUT, "a"]];
+      const menus = [["Taco bar", "Pizza", "Sushi"], ["Ramen", "Deli sandwiches"]];
+      // Show a week where every day is still open
+      if (defaultCutoff(iso(addDays(S.week, OFFICE_DAYS[0] - 1))) < Date.now()) S.week = addDays(S.week, 7);
+      OFFICE_DAYS.forEach((wd, i) => {
+        const date = iso(addDays(S.week, wd - 1));
+        S.days[date] = { date, published: true, closesAt: defaultCutoff(date), winner: null, options: (menus[i] || menus[0]).map((name, j) => ({ id: "abc"[j], name })) };
+        S.votes[date] = (picks[i] || picks[0]).map((choice, j) => ({ uid: "p" + j, name: names[j], choice }));
+        S.needs[date] = i ? [] : [{ uid: "p1", name: names[1], cant: ["c"], note: "Shellfish allergy. Chicken or veggie is great." }, { uid: "p6", name: names[6], cant: ["a", "b", "c"], note: "Gluten free" }];
+        if (!i) S.votes[date].push({ uid: "p6", name: names[6], choice: OTHER });
+      });
+      S.saved = ["Taco bar", "Pizza", "Sushi", "Ramen", "Deli sandwiches", "Burrito bar", "Big salads"];
+      S.ready = S.loaded = true; render();
+    },
+    signIn() {}, signOut() {},
+    async vote(date, choice) { S.votes[date] = (S.votes[date] || []).filter(v => v.uid !== "me").concat({ uid: "me", name: "You", choice }); render(); },
+    async saveNeed(date, need) { S.needs[date] = S.needs[date].filter(n => n.uid !== "me").concat(need ? { uid: "me", name: "You", ...need } : []); render(); },
+    async addSaved(names) { S.saved = [...new Set([...S.saved, ...names])]; render(); },
+    async dropSaved(name) { S.saved = S.saved.filter(n => n !== name); render(); },
+    async saveDay(date, d) { S.needs[date] ||= []; S.days[date] = { ...d, date }; render(); }
+  };
+}
+
+// ============ PARTY MODE ============
+// Themes come from the food itself: ingredients, colors, and shape. Matching uses dish words only,
+// never a cuisine or country name, and themes use no costumes, flags, landmarks, or accents.
+const I = "#2b1055", LEGS = '<path d="M46 104v11h-9M74 104v11h9"/>';
+const face = (y, x = 60, asleep) => (asleep ? `<path d="M${x - 24} ${y}q7 7 14 0M${x + 10} ${y}q7 7 14 0"/>` :
+  `<circle cx="${x - 16}" cy="${y}" r="7.5" fill="#fff"/><circle cx="${x + 16}" cy="${y}" r="7.5" fill="#fff"/><circle cx="${x - 15}" cy="${y + 1}" r="2" fill="${I}"/><circle cx="${x + 15}" cy="${y + 1}" r="2" fill="${I}"/>`) +
+  (asleep ? `<circle cx="${x}" cy="${y + 15}" r="4" fill="${I}"/>` : `<path d="M${x - 11} ${y + 12}h22q-2 14-11 14t-11-14z" fill="#b3123f"/>`);
+const BOWL = c => `<path d="M10 52h100Q108 104 60 104T10 52z" fill="${c}"/>`;
+const rays = (a, b, d = 15) => `repeating-conic-gradient(${a} 0 ${d}deg,${b} ${d}deg ${d * 2}deg)`;
+const rings = (...c) => `radial-gradient(circle,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`).join(",")})`;
+const DOT = c => `<circle cx="20" cy="22" r="8" fill="${c}"/><circle cx="66" cy="62" r="12" fill="${c}"/>`;
+const LEAF = c => `<path d="M10 34Q12 8 38 8Q38 34 10 34zM52 82Q54 56 80 56Q80 82 52 82z" fill="${c}"/>`;
+const WAVE = c => `<path d="M0 22q11-16 22.500 0t22.500 0t22.500 0t22.500 0M0 67q11-16 22.500 0t22.500 0t22.500 0t22.500 0" fill="none" stroke="${c}" stroke-width="7"/>`;
+const TRI = c => `<path d="M10 10h28L24 38zM54 54h28L68 82z" fill="${c}"/>`;
+const SQ = c => `<rect x="8" y="8" width="26" height="26" rx="5" fill="${c}"/><rect x="53" y="53" width="26" height="26" rx="5" fill="${c}"/>`;
+const RING = c => `<circle cx="22" cy="22" r="12" fill="none" stroke="${c}" stroke-width="7"/><circle cx="67" cy="67" r="12" fill="none" stroke="${c}" stroke-width="7"/>`;
+const STAR = c => `<path d="M22 8l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM67 53l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="${c}"/>`;
+// k: words · e: emoji · sky, hdr, card, opt: colors · hd: headings · pop: highlight · rad: button shape · mv: motion
+const THEMES = {
+  taco: { k: /\btacos?\b|quesadilla|nacho/, e: "🌮", fl: "🌮🥑🍅🌽🧀🥬", sky: ["#ffd76b", "#fff0b8", "#d8f3a2"], hdr: ["#ffb627", "#ffc95c"], card: ["#fff8dc", "#f1fbd9"], opt: ["#ffd166", "#b9e769", "#ffab91", "#ffe7a3"], hd: "#a33b00", pop: "#ffe600",
+    rad: "60px 60px 16px 16px", mv: "rock 1.1s ease-in-out", big: rays("#ffe08a", "#ffc233"), tile: DOT("#8ac926"), yay: "CRUNCH CRUNCH CRUNCH!", idle: "I'm falling apart, and I love it!",
+    svg: '<path d="M16 62q4-20 16-14 4-18 18-12 10-14 22-2 16-6 18 12 14-4 14 16z" fill="#7bd650"/><circle cx="42" cy="44" r="8" fill="#ff5a4f"/><circle cx="80" cy="46" r="8" fill="#ff5a4f"/><path d="M8 98Q10 46 60 46T112 98Q112 104 106 104H14Q8 104 8 98z" fill="#ffc233"/>' + face(74) },
+  burrito: { k: /burrito|\bwraps?\b|chipotle/, e: "🌯", fl: "🌯🥑🍅🌽🍚🥬", sky: ["#a8e6a1", "#e3f8cf", "#ffe9c2"], hdr: ["#7ccf6b", "#9be08a"], card: ["#fdf4e0", "#eafbe3"], opt: ["#f7d9a3", "#aee68f", "#ffb59e", "#dfe6ee"], hd: "#2a6b1f", pop: "#ffe14d",
+    rad: "99px 22px 22px 99px", mv: "roll 1.5s ease-in-out", org: "50% 50%", big: rings("#8ac926", "#ffd98a", "#fff3d6", "#c9ced6"), tile: LEAF("#8ac926"), yay: "Wrap it up! I'm in!", idle: "Snug as a bug in here.",
+    svg: '<path d="M30 40q4-22 16-16 8-14 18-4 14-6 16 6 12 2 10 14z" fill="#7bd650"/><circle cx="52" cy="28" r="7" fill="#ff5a4f"/><rect x="26" y="34" width="68" height="78" rx="24" fill="#f7d9a3"/><path d="M26 86l12-8 11 8 11-8 11 8 11-8 12 8v4q0 22-24 22H50q-24 0-24-22z" fill="#d5dbe3"/>' + face(54) },
+  pizza: { k: /pizza|calzone|flatbread/, e: "🍕", fl: "🍕🍅🧀🍄🫒🌿", sky: ["#ff9b85", "#ffd2b0", "#fff0b3"], hdr: ["#ff6b57", "#ff8a75"], card: ["#fff6d6", "#ffe9e0"], opt: ["#ffd166", "#ff9e8a", "#e8cfa6", "#ffe89c"], hd: "#b01e12", pop: "#ffd900",
+    rad: "12px 46px 12px 46px", mv: "twirl 2.6s ease-in-out", org: "50% 50%", big: rays("#ffd54a", "#ff8b4a", 22.5), tile: TRI("#ffb703"), yay: "SO. MUCH. CHEESE!", idle: "You can have a pizza me.",
+    svg: '<path d="M14 34L60 114 106 34z" fill="#ffd54a"/><path d="M10 34Q60 0 110 34Q112 44 102 42Q60 18 18 42Q8 44 10 34z" fill="#d98b3a"/><circle cx="36" cy="46" r="7" fill="#e8402f"/><circle cx="84" cy="46" r="7" fill="#e8402f"/>' + face(60) },
+  burger: { k: /burger|slider/, e: "🍔", fl: "🍔🍟🧀🍅🥬🧅", sky: ["#ffc46b", "#ffe3b0", "#ffd0c2"], hdr: ["#e98a2b", "#f5a24a"], card: ["#fff3dc", "#ffeae4"], opt: ["#f2b469", "#a9dc76", "#ff9a8a", "#ffdf6b"], hd: "#8a3b00", pop: "#ffdc2e",
+    rad: "44px 44px 14px 14px", mv: "squish .9s ease-in-out", big: rings("#8b4a2b", "#ffd23f", "#7bd650", "#f2a950"), tile: SQ("#ffc22e"), yay: "Stacked and ready!", idle: "Kind of a big bun deal.",
+    svg: '<path d="M14 62Q14 16 60 16T106 62z" fill="#f2a950"/><path d="M36 30h1M52 24h1M72 26h1M88 34h1" stroke="#fff3d6"/><path d="M8 64q9 12 18 2 9 12 18 2 8 12 16 0 9 12 18 0 9 10 18-2 8 8 16-2v-4H8z" fill="#7bd650"/><rect x="10" y="74" width="100" height="16" rx="8" fill="#8b4a2b"/><path d="M14 92h92q0 16-16 16H30q-16 0-16-16z" fill="#f2a950"/>' + face(42) },
+  sushi: { k: /sushi|maki|nigiri|sashimi/, e: "🍣", fl: "🍣🥑🥒🍚🐟🥕", sky: ["#66d9d0", "#c4f3ee", "#ffd9cc"], hdr: ["#2fbfb3", "#57d3c8"], card: ["#f3fffc", "#fff0ea"], opt: ["#ffb199", "#9fe8df", "#c5e99b", "#ffffff"], hd: "#00655d", pop: "#ffd84d",
+    rad: "99px", mv: "roll 1.7s ease-in-out", org: "50% 50%", big: rings("#ff8c69", "#a5d86e", "#fff", "#fff", "#1f5c4d"), tile: WAVE("#39c2b7"), yay: "That's how I ROLL!", idle: "Fresh and well rounded.",
+    svg: '<circle cx="60" cy="62" r="50" fill="#1f5c4d"/><circle cx="60" cy="62" r="39" fill="#fff"/><path d="M40 38q8-10 19-10v14z" fill="#ff8c69"/><path d="M63 28q12 0 18 10l-18 5z" fill="#a5d86e"/>' + face(60) },
+  noodle: { k: /noodle|ramen|\bpho\b|udon|soba|pad thai|lo mein|chow mein/, e: "🍜", fl: "🍜🥚🍄🌶️🥬🧅", sky: ["#ffb38a", "#ffe0c2", "#fff2cf"], hdr: ["#ff8552", "#ff9f75"], card: ["#fff7e3", "#ffece2"], opt: ["#ffd98a", "#ffab85", "#b5e48c", "#ffeeb8"], hd: "#a8320a", pop: "#ffe04a",
+    rad: "18px 18px 48px 48px", mv: "slurp 1s ease-in-out", big: rings("#ffb300", "#fff", "#ffd98a", "#ff9f5a"), tile: WAVE("#ffc247"), yay: "SLUUUUUURP!", idle: "Oodles of me to go around.",
+    svg: '<path d="M44 16q-7 8 0 16M60 10q-7 9 0 18M76 16q-7 8 0 16" stroke="#fff"/><path d="M20 54q0-14 12-14t12 14q0-16 13-16t13 16q0-14 12-14t14 14" stroke="#2b1055" stroke-width="12"/><path d="M20 54q0-14 12-14t12 14q0-16 13-16t13 16q0-14 12-14t14 14" stroke="#ffdf7a" stroke-width="6"/>' + BOWL("#ff8552") + face(70) + LEGS },
+  pasta: { k: /pasta|spaghetti|lasagna|penne|gnocchi|mac (and|&|n) cheese|macaroni/, e: "🍝", fl: "🍝🍅🧄🧀🌿🍄", sky: ["#ffa39e", "#ffdcd0", "#fff4c9"], hdr: ["#f25c54", "#f77f73"], card: ["#fffbe6", "#ffeceb"], opt: ["#ffe08a", "#ffa399", "#cfe8a9", "#ffd1a8"], hd: "#a11520", pop: "#ffe14d",
+    rad: "50px 14px", mv: "twirl 2.2s ease-in-out", org: "50% 55%", big: rings("#e8402f", "#ffe08a", "#ffd04f", "#ffe08a", "#fff"), tile: RING("#ffcf5c"), yay: "TWIRL ME AROUND!", idle: "Feeling saucy today.",
+    svg: '<path d="M20 58q-4-26 20-24 4-20 24-14 22-6 22 14 20 0 14 24z" fill="#ffdf7a"/><path d="M30 52q12-22 28-8M52 54q14-26 34-6"/><circle cx="60" cy="26" r="11" fill="#c4402f"/>' + BOWL("#fff") + face(70) + LEGS },
+  sandwich: { k: /sandwich|\bdeli\b|\bsubs?\b|subway|hoagie|bagel|panini|\bblt\b|toast|banh mi/, e: "🥪", fl: "🥪🍅🧀🥬🥒🍞", sky: ["#bfe3a0", "#f0f6d2", "#ffe5c0"], hdr: ["#d99a55", "#e7b377"], card: ["#fff5e1", "#f0fae2"], opt: ["#f0c98f", "#b7e07f", "#ffa596", "#ffe37a"], hd: "#7a4310", pop: "#ffe04a",
+    rad: "8px", mv: "squish 1.2s ease-in-out", big: rays("#ffe6bd", "#f0c98f", 45), tile: SQ("#e2b06f"), yay: "Best thing since sliced me!", idle: "Lettuce be friends.",
+    svg: '<path d="M14 26Q14 12 28 12H92Q106 12 106 26T98 42V66H22V42Q14 40 14 26z" fill="#f0c98f"/><path d="M10 68q8 12 17 2 8 12 17 2 8 12 16 0 8 12 17 0 8 10 17-2 8 8 16-2v-4H10z" fill="#7bd650"/><rect x="16" y="78" width="88" height="9" fill="#ff7a6b"/><path d="M16 88h88v14q0 8-8 8H24q-8 0-8-8z" fill="#f0c98f"/>' + face(34) },
+  pita: { k: /\bpitas?\b|falafel|gyro|shawarma|kebab|hummus/, e: "🥙", fl: "🥙🍅🥒🧅🍋🌿", sky: ["#9be3c5", "#e2f7e4", "#fff1c2"], hdr: ["#5cc39a", "#80d6b4"], card: ["#fffaea", "#e8faf0"], opt: ["#f5dca8", "#a5e6c4", "#ffb3a0", "#fff07d"], hd: "#0f6146", pop: "#ffe94d",
+    rad: "16px 16px 60px 60px", mv: "hop 1.3s ease-in-out", big: rays("#fff27a", "#ffe14d", 22.5), tile: LEAF("#5cc39a"), yay: "Pocket full of YUM!", idle: "Stuffed. In a good way.",
+    svg: '<path d="M14 52q2-20 16-16 4-18 20-12 10-12 22 0 16-4 18 12 14-2 16 16z" fill="#7bd650"/><circle cx="42" cy="36" r="9" fill="#ff5a4f"/><circle cx="76" cy="36" r="9" fill="#b98045"/><path d="M8 50H112Q110 108 60 108T8 50z" fill="#f5dca8"/>' + face(70) },
+  dumpling: { k: /dumpling|dim sum|gyoza|potsticker|\bbaos?\b|pierogi|momo/, e: "🥟", fl: "🥟🥬🧄🧅🥕🍄", sky: ["#d3c4ff", "#f1eaff", "#fff3df"], hdr: ["#b39bf5", "#c7b4fa"], card: ["#fffaf0", "#f4efff"], opt: ["#fdeccb", "#d5c6ff", "#c4ebb0", "#ffd0b5"], hd: "#5b34a8", pop: "#ffe66b",
+    rad: "70px 70px 24px 24px", mv: "puff 1.4s ease-in-out", big: rings("#fff", "#fdeccb", "#fff", "#e6dbff"), tile: DOT("#fff"), yay: "Full steam ahead!", idle: "I'm a little steamed up.",
+    svg: '<path d="M42 12q-7 8 0 16M60 6q-7 9 0 18M78 12q-7 8 0 16" stroke="#fff"/><path d="M8 88Q12 40 60 34Q108 40 112 88Q108 106 60 106T8 88z" fill="#fdeccb"/><path d="M34 44l6 12M48 38l4 12M72 38l-4 12M86 44l-6 12"/>' + face(72) },
+  // Salads are matched before grill so "chicken salad" stays a salad
+  grill: { k: /^(?!.*salad).*(\bbbq\b|barbecue|\bwings?\b|\bribs?\b|brisket|chicken|steak|\bgrill)/, e: "🍗", fl: "🍗🔥🌽🥔🧅🌶️", sky: ["#ff8a4a", "#ffc08a", "#ffe6a8"], hdr: ["#f2542d", "#ff7a4f"], card: ["#fff2dd", "#ffe6da"], opt: ["#ffb35c", "#ff947a", "#ffe07a", "#d9b08c"], hd: "#98220a", pop: "#ffe600",
+    rad: "40px 12px 40px 12px", mv: "hop .8s ease-in-out", big: rays("#ffd23f", "#ff7b29", 10), tile: '<path d="M22 6q14 14 8 24-8 10-16 0-4-8 4-12 6-4 4-12zM67 51q14 14 8 24-8 10-16 0-4-8 4-12 6-4 4-12z" fill="#ffd23f"/>', yay: "Smokin' HOT pick!", idle: "Napkins. Many napkins.",
+    svg: '<path d="M52 84h16v18q8 0 8 7t-8 6q-8 4-16 0-8 1-8-6t8-7z" fill="#fff"/><path d="M60 8Q104 8 102 50Q100 88 60 90Q20 88 18 50Q16 8 60 8z" fill="#c9702b"/>' + face(44) },
+  curry: { k: /curry|masala|\bsoups?\b|stew|chili\b|\bdal\b/, e: "🍛", fl: "🍛🥕🥔🍚🌿🧄", sky: ["#ffc93d", "#ffe9a3", "#ffe2c9"], hdr: ["#f4a300", "#ffbc33"], card: ["#fff9e0", "#fff0df"], opt: ["#ffcf4d", "#ffb08a", "#bfe58f", "#fff0b0"], hd: "#8f4700", pop: "#fff04d",
+    rad: "30px", mv: "simmer .5s linear", big: rings("#ff9d2e", "#ffc233", "#ffd96b", "#ffc233"), tile: RING("#ffb01f"), yay: "Bubbling with JOY!", idle: "Simmering with excitement.",
+    svg: '<path d="M44 12q-7 8 0 16M60 6q-7 9 0 18M76 12q-7 8 0 16" stroke="#fff"/><circle cx="36" cy="44" r="8" fill="#ffc233"/><circle cx="58" cy="38" r="11" fill="#ffc233"/><circle cx="82" cy="43" r="9" fill="#ffc233"/><path d="M14 66H4M106 66h10" stroke-width="9"/><path d="M12 48h96v36q0 20-20 20H32q-20 0-20-20z" fill="#ff8a3d"/>' + face(66) + LEGS },
+  salad: { k: /salad|veggie|vegan|greens/, e: "🥗", fl: "🥗🥬🥒🍅🥕🥑", sky: ["#8fe388", "#d9f7c8", "#f6fbc4"], hdr: ["#4fbf4b", "#74d470"], card: ["#f8ffe9", "#e6fae0"], opt: ["#b5ee8f", "#ffb09e", "#ffe07a", "#8fe0b0"], hd: "#1c6420", pop: "#f4ff52",
+    rad: "4px 48px 4px 48px", mv: "rock .7s ease-in-out", big: rings("#d8f5a8", "#9be08a", "#d8f5a8", "#5cbf4d"), tile: LEAF("#4fbf4b"), yay: "Dressed to impress!", idle: "Un-be-leaf-able choice.",
+    svg: '<path d="M12 52Q2 24 30 28Q34 4 58 18Q80 2 90 26Q118 24 108 52z" fill="#5fdc7f"/><path d="M34 46Q34 36 30 28M60 46Q62 30 58 18M86 46Q86 34 90 26"/><circle cx="46" cy="44" r="9" fill="#ff5a4f"/><circle cx="76" cy="44" r="9" fill="#ff5a4f"/>' + BOWL("#e0a868") + face(70) + LEGS },
+  bowl: { k: /$^/, e: "🥣", fl: "🍓🥑🍉🥕🌽🍋🍇🥦", sky: ["#5fd3ff", "#c9ecff", "#ffe1f6"], hdr: ["#ff5fb7", "#ff86c8"], card: ["#fff6c9", "#e3fbff"], opt: ["#ff9fd6", "#8cf0b4", "#ffc067", "#c5abff"], hd: "#b3006f", pop: "#ffe600",
+    rad: "26px", mv: "boing 1s ease-in-out", big: rays("#ffd400", "#ff9f1c"), tile: STAR("#fff"), yay: "YUM YUM YUM!", idle: "Feed me your votes!",
+    svg: '<path d="M14 70Q2 62 6 46M106 70Q118 62 114 46"/><circle cx="38" cy="46" r="15" fill="#ff5a5f"/><circle cx="82" cy="46" r="15" fill="#ffb020"/><path d="M44 48Q42 20 60 14Q78 20 76 48z" fill="#5fdc7f"/>' + BOWL("#ff86c8") + face(70) + LEGS },
+  out: { k: /$^/, e: "🛌", fl: "💤⭐☁️🌙", sky: ["#9fb2ff", "#ccd6ff", "#f0e6ff"], hdr: ["#8296f0", "#9cadf7"], card: ["#f2f4ff", "#eceaff"], opt: ["#c9d3ff", "#dccfff", "#c6e6ff", "#f3d9f5"], hd: "#36409c", pop: "#fff3a0",
+    rad: "36px", mv: "puff 3.4s ease-in-out", big: "radial-gradient(circle at 36% 40%,transparent 48%,#fff3a0 49%)", tile: STAR("#fff"), yay: "Aww, I'll miss you!", idle: "Zzz... wake me for lunch.",
+    svg: BOWL("#a9b8ff") + '<path d="M8 54Q60 4 112 54z" fill="#7f8de8"/><circle cx="60" cy="24" r="8" fill="#fff"/>' + face(70, 60, true) + LEGS }
+};
+const themeOf = (id, name) => id === OUT ? "out" : id === OTHER ? "bowl" : Object.keys(THEMES).find(k => THEMES[k].k.test(name.toLowerCase())) || "bowl";
+const emoji = (id, name) => THEMES[themeOf(id, name)].e;
+let theme = "", themed = false;
+function setTheme(key) {
+  if (key === theme) return;
+  theme = key; const t = THEMES[key], css = document.body.style;
+  const set = { s1: t.sky[0], s2: t.sky[1], s3: t.sky[2], h1: t.hdr[0], h2: t.hdr[1], c1: t.card[0], c2: t.card[1], o1: t.opt[0], o2: t.opt[1], o3: t.opt[2], o4: t.opt[3],
+    hd: t.hd, pop: t.pop, rad: t.rad, mv: t.mv, org: t.org || "50% 100%", big: t.big, tile: `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90">${t.tile}</svg>`)}")` };
+  for (const k in set) css.setProperty("--" + k, set[k]);
+  $("bod").innerHTML = t.svg; // fixed drawings above, never user text
+  $("sky").querySelectorAll("i").forEach(n => n.remove());
+  const f = [...new Intl.Segmenter().segment(t.fl)].map(x => x.segment);
+  for (let i = 0; i < 12; i++) $("sky").append(el("i", { style: `left:${(i * 37) % 96}%;font-size:${26 + i * 11 % 26}px;animation-duration:${11 + i * 5 % 9}s;animation-delay:${-i * 2.3}s` }, f[i % f.length]));
+  say(t.idle);
+}
+// A splash of the new color grows over the screen, and the theme swaps underneath it
+function splash(key) {
+  if (!party || calm.matches || key === theme) return setTheme(key);
+  const w = el("div", { class: "wipe", style: "background:" + THEMES[key].hdr[0] }); document.body.append(w);
+  w.animate([{ clipPath: "circle(0 at 50% 60%)" }, { clipPath: "circle(120% at 50% 60%)" }], { duration: 320, easing: "ease-in", fill: "forwards" }).onfinish = () => {
+    setTheme(key); say(THEMES[key].yay, true);
+    w.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320 }).onfinish = () => w.remove();
+  };
+}
+const calm = matchMedia("(prefers-reduced-motion:reduce)");
+let party = true; try { party = localStorage.getItem("lunchLook") !== "normal"; } catch (e) {}
+let sayT;
+function say(m, yay) {
+  $("say").textContent = m; $("buddy").classList.toggle("yay", !!yay); clearTimeout(sayT);
+  if (yay) sayT = setTimeout(() => say(THEMES[theme].idle), 3500);
+}
+function setParty(on) {
+  party = on;
+  document.body.classList.toggle("party", on);
+  $("partybtn").textContent = on ? "Normal mode" : "🎉 Party mode";
+  const h = document.querySelector("h1"), t = "Office Lunch"; h.setAttribute("aria-label", t);
+  const colors = ["#ffe600", "#7dffb0", "#7fe7ff", "#ffffff", "#ffb35c"];
+  h.replaceChildren(...(on ? [...t].map((c, i) => c === " " ? " " : el("span", { "aria-hidden": "true", style: `color:${colors[i % 5]};animation-delay:${-i * .12}s` }, c)) : [t]));
+  if (on && !$("pfont")) document.head.append(el("link", { id: "pfont", rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" }));
+  setTheme(theme || "bowl");
+}
+function confetti(main) {
+  if (!party || calm.matches) return;
+  for (let i = 0; i < 36; i++) {
+    const n = el("span", { class: "pop", "aria-hidden": "true" }, [main, "🎉", "⭐", "💖"][i % 4]); document.body.append(n);
+    const x = innerWidth / 2, y = innerHeight * .6, a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 280;
+    n.animate([{ transform: `translate(${x}px,${y}px) scale(.2)` }, { transform: `translate(${x + Math.cos(a) * d}px,${y + Math.sin(a) * d - 140}px) scale(1.3) rotate(${a * 90}deg)`, offset: .45 },
+      { transform: `translate(${x + Math.cos(a) * d * 1.2}px,${innerHeight + 80}px) rotate(${a * 200}deg)` }], { duration: 1300 + Math.random() * 900, easing: "ease-out" }).onfinish = () => n.remove();
+    n.style.cssText = "left:0;top:0";
+  }
+}
+
+// ============ VOTE SCREEN ============
+async function castVote(date, choice) {
+  if (!navigator.onLine) return toast("You're offline. Your answer was not saved.");
+  if (!isOpen(S.days[date])) { render(); return toast("Voting has closed for this day."); }
+  try { await store.vote(date, choice); 
+    if (!party) { const n = S.days[date].options.find(o => o.id === choice); themed = true; setTheme(themeOf(choice, n?.name || "")); return toast(choice === OUT ? "Saved: not coming in." : "Saved: you're coming in."); }
+    const o = S.days[date].options.find(o => o.id === choice);
+    toast(choice === OUT ? "Saved: not coming in. 😢" : "Saved: you're coming in! 🎉");
+    
+    const k = themeOf(choice, o?.name || ""); themed = true; splash(k); say(THEMES[k].yay, true); if (o) confetti(THEMES[k].e); }
+  catch (e) { console.error(e); toast("Not saved. Voting may have just closed."); }
+}
+// ============ FOOD RESTRICTIONS ============
+const myNeed = date => (S.needs[date] || []).find(n => n.uid === S.user.uid);
+function openDiet(day) {
+  const dlg = $("diet"), had = myNeed(day.date);
+  // Reuse the note from another day so nobody types it twice
+  const note = had ? had.note : Object.keys(S.days).map(d => myNeed(d)?.note).find(Boolean) || "";
+  const boxes = day.options.map(o => { const b = el("input", { type: "checkbox", value: o.id }); b.checked = !!had?.cant.includes(o.id); return [b, o.name]; });
+  const text = el("input", { id: "diet-note", maxlength: "200", value: note, placeholder: "Example: no nuts, chicken is fine" });
+  const save = async () => {
+    const cant = boxes.filter(([b]) => b.checked).map(([b]) => b.value), n = text.value.trim();
+    if (!cant.length && n && !had) return toast("Tap at least one lunch you can't eat.");
+    if (!navigator.onLine) return toast("You're offline. Nothing was saved.");
+    if (!isOpen(S.days[day.date])) { dlg.close(); return toast("Voting has closed. Tell the office manager directly."); }
+    btn.disabled = true;
+    try {
+      await store.saveNeed(day.date, cant.length ? { cant, note: n } : null);
+      // Can't eat anything: count them as coming in, without a vote
+      if (cant.length === boxes.length) await store.vote(day.date, OTHER);
+      dlg.close(); toast(!cant.length ? "Food restriction removed." : "Saved. The office manager can see this.");
+    } catch (e) { console.error(e); btn.disabled = false; toast("Not saved. Voting may have just closed."); }
+  };
+  const btn = el("button", { class: "btn p", onclick: save }, "Save");
+  document.body.append($("toast"));
+  dlg.replaceChildren(el("h2", { id: "diet-h" }, "What can't you eat?"), el("p", { class: "when" }, dayName(day.date) + ". Allergies and preferences both count."),
+    ...boxes.map(([b, name]) => el("label", { class: "chk" }, b, el("span", {}, name))),
+    el("label", { for: "diet-note" }, "What should we know? (optional)"), text,
+    el("p", { class: "msg" }, "Only you and the office manager can see this. For a severe allergy, tell them in person too."),
+    el("div", { class: "row" }, btn, el("button", { class: "btn", onclick: () => dlg.close() }, "Cancel")));
+  dlg.showModal();
+}
+
+function voteCard(day) {
+  const votes = S.votes[day.date] || [], t = tally(day, votes), open = isOpen(day);
+  const mine = votes.find(v => v.uid === S.user.uid), cant = (myNeed(day.date)?.cant || []).filter(id => id in t.n);
+  const none = cant.length === day.options.length, blocked = mine && cant.includes(mine.choice);
+  const mineOk = mine && !blocked && (mine.choice === OUT || mine.choice in t.n || (mine.choice === OTHER && none));
+  const opt = (id, name, count) => {
+    const on = mine?.choice === id, no = cant.includes(id);
+    return el("button", { class: "opt" + (on ? " on" : "") + (id === OUT ? " out" : "") + (no ? " no" : ""), "aria-pressed": String(on), disabled: !open || no, onclick: () => castVote(day.date, id) },
+      id !== OUT && el("span", { class: "fillbar", style: `width:${t.coming ? count / t.coming * 100 : 0}%` }),
+      el("span", { class: "mark", "aria-hidden": "true" }, on ? "✓" : ""), el("span", { class: "emo", "aria-hidden": "true" }, emoji(id, name)), el("span", { class: "nm" }, name), no && el("span", { class: "cant" }, "Can't eat"),
+      id !== OUT && el("span", { class: "ct", "aria-label": count === 1 ? "1 vote" : count + " votes" }, String(count)));
+  };
+  let status;
+  if (open) status = el("p", { class: "msg" + (mine && !mineOk ? " need" : "") },
+    mineOk && mine.choice === OTHER ? "You're counted as coming in. The office manager will get you something else." :
+    mineOk ? "Your answer is saved. Tap another option to change it." : blocked ? "You picked something you can't eat. Choose another." :
+    mine?.choice === OTHER ? "There's something you can eat now. Pick a lunch." : mine ? "Your pick was taken off the menu. Choose again." : "Coming in? Pick a lunch. If not, you can skip this day.");
+  else status = el("div", { class: "result" }, el("b", {}, t.winner ? t.winner.name : t.lead.length ? "It's a tie" : "No votes came in"),
+    t.winner ? `Lunch for ${people(t.coming)}` : t.lead.length ? "The office manager will choose between " + t.lead.map(o => o.name).join(" and ") + "." : "");
+  return el("section", { class: "day" }, el("h2", {}, dayName(day.date)),
+    el("p", { class: "when" }, (open ? "Voting closes " : "Voting closed ") + timeName(day.closesAt)),
+    !open && status, el("div", { class: "opts" }, day.options.map(o => opt(o.id, o.name, t.n[o.id])), opt(OUT, "I'm not coming in")), open && status,
+    open && el("button", { class: "btn diet", onclick: () => openDiet(day) }, cant.length ? "Change what I can't eat" : "Can't eat something here?"));
+}
+function voteScreen() {
+  const today = iso(new Date());
+  const days = Object.values(S.days).filter(d => d.published && d.date >= today).sort((a, b) => a.date < b.date ? -1 : 1);
+  if (!days.length) return [el("div", { class: "empty" }, el("h2", {}, S.loaded ? "No menu yet" : "Loading"), S.loaded && el("p", {}, "The office manager hasn't posted the next lunch menu. Check back soon."))];
+  // On opening the app, match the look to the next lunch this person already answered
+  if (!themed) for (const d of days) {
+    const c = (S.votes[d.date] || []).find(v => v.uid === S.user.uid)?.choice, o = d.options.find(o => o.id === c);
+    if (o || c === OUT || c === OTHER) { themed = true; setTheme(themeOf(c, o?.name || "")); break; }
+  }
+  return days.map(voteCard);
+}
+
+// ============ MANAGER SCREEN ============
+const newId = () => Math.random().toString(36).slice(2, 10);
+function draftFor(date) {
+  const d = S.days[date];
+  if (!S.drafts[date]) S.drafts[date] = d
+    ? { options: d.options.map(o => ({ ...o })), cutoff: localInput(d.closesAt), dirty: false }
+    : { options: [{ id: newId(), name: "" }, { id: newId(), name: "" }], cutoff: localInput(defaultCutoff(date)), dirty: false };
+  return S.drafts[date];
+}
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// Until the first save creates the list, offer whatever is already on posted menus
+const savedList = () => (S.saved || Object.values(S.days).flatMap(d => d.options.map(o => o.name)).filter((n, i, all) => all.findIndex(m => same(m, n)) === i)).slice().sort((a, b) => a.localeCompare(b));
+async function rememberOptions(names) {
+  const add = [...(S.saved ? [] : savedList()), ...names].filter((n, i, all) => all.findIndex(m => same(m, n)) === i && !(S.saved || []).some(m => same(m, n)));
+  if (add.length) try { await store.addSaved(add); } catch (e) { console.error(e); toast("Menu posted, but new lunches weren't added to your saved list."); }
+}
+function toggleSaved(date, name) {
+  const dr = draftFor(date), at = dr.options.findIndex(o => same(o.name, name));
+  if (at >= 0) dr.options.splice(at, 1);
+  else {
+    // Putting back a lunch that is still on the posted menu keeps its votes
+    const was = S.days[date]?.options.find(o => same(o.name, name)), item = { id: was?.id || newId(), name };
+    const blank = dr.options.findIndex(o => !o.name.trim());
+    if (blank >= 0) dr.options[blank] = item; else dr.options.push(item);
+  }
+  dr.dirty = true; dr.err = ""; render(true);
+}
+function savedChips(date) {
+  const list = savedList(), dr = draftFor(date); if (!list.length) return null;
+  const edit = S.editSaved;
+  return el("div", {}, el("div", { class: "lab" }, edit ? "Tap a lunch to delete it from your saved list" : "Tap to add a saved lunch"),
+    el("div", { class: "chips" }, list.map(name => edit
+      ? el("button", { class: "chip del", "aria-label": "Delete " + name + " from saved lunches", onclick: async () => { try { await store.dropSaved(name); toast(name + " deleted from your saved list."); } catch (e) { console.error(e); toast("Not deleted. Try again."); } } }, "✕ " + name)
+      : el("button", { class: "chip", "data-name": name, "aria-pressed": String(dr.options.some(o => same(o.name, name))), onclick: () => toggleSaved(date, name) }, name))),
+    el("button", { class: "link", onclick: () => { S.editSaved = !edit; render(true); } }, edit ? "Done" : "Edit saved list"));
+}
+async function saveDraft(date) {
+  const dr = draftFor(date), options = dr.options.map(o => ({ id: o.id, name: o.name.trim() })).filter(o => o.name);
+  const closesAt = new Date(dr.cutoff).getTime(), names = options.map(o => o.name.toLowerCase());
+  dr.err = !options.length ? "Add at least one lunch option." : new Set(names).size < names.length ? "Two options have the same name." :
+    !closesAt ? "Set when voting closes." : closesAt >= addDays(fromIso(date), 1).getTime() ? "Voting has to close on or before the lunch day." : "";
+  if (dr.err) return render(true);
+  if (!navigator.onLine) return toast("You're offline. The menu was not saved.");
+  try {
+    const old = S.days[date];
+    await store.saveDay(date, { options, closesAt, published: true, winner: closesAt > Date.now() ? null : old?.winner || null });
+    delete S.drafts[date]; render(true); toast(old?.published ? "Menu updated." : "Menu posted.");
+    await rememberOptions(options.map(o => o.name));
+  } catch (e) { console.error(e); toast("Not saved. Try again."); }
+}
+async function patchDay(date, patch, msg) {
+  const { options, closesAt, published, winner } = S.days[date];
+  try { await store.saveDay(date, { options, closesAt, published, winner: winner || null, ...patch }); delete S.drafts[date]; render(true); toast(msg); }
+  catch (e) { console.error(e); toast("Not saved. Try again."); }
+}
+function manageForm(date) {
+  const dr = draftFor(date), day = S.days[date], live = day?.published;
+  const votesOn = id => (S.votes[date] || []).filter(v => v.choice === id).length;
+  const hints = {};
+  const box = el("section", { class: "day" }, el("h2", {}, dayName(date)),
+    el("p", { class: "when" }, live ? "Posted. Changes show up for everyone when you update." : "Not posted yet."), savedChips(date) || "", el("div", { class: "lab" }, "Lunch options for this day"));
+  dr.options.forEach((o, i) => {
+    box.append(el("div", { class: "orow" },
+      el("input", { value: o.name, maxlength: "80", placeholder: "Option " + (i + 1), "aria-label": `Option ${i + 1} for ${dayName(date)}`,
+        oninput: e => { o.name = e.target.value; dr.dirty = true; hints[o.id].hidden = !votesOn(o.id);
+          box.querySelectorAll(".chip[data-name]").forEach(c => c.setAttribute("aria-pressed", String(dr.options.some(x => same(x.name, c.dataset.name))))); } }),
+      el("button", { class: "btn", "aria-label": `Remove option ${i + 1}`, onclick: () => { dr.options.splice(i, 1); dr.dirty = true; render(true); } }, "✕")));
+    box.append(hints[o.id] = el("p", { class: "hint", hidden: true }, "Votes on this option will stay with the new name. To swap it for a different lunch, remove it and add a new one."));
+  });
+  const id = "cut-" + date;
+  box.append(
+    el("button", { class: "link", onclick: () => { dr.options.push({ id: newId(), name: "" }); dr.dirty = true; render(true); const q = document.querySelectorAll(`#form-${CSS.escape(date)} .orow input`); q[q.length - 1].focus(); } }, "Add another option"),
+    el("label", { for: id }, "Voting closes"),
+    el("input", { id, type: "datetime-local", value: dr.cutoff, oninput: e => { dr.cutoff = e.target.value; dr.dirty = true; } }));
+  if (dr.err) box.append(el("p", { class: "err", role: "alert" }, dr.err));
+  let armed = false;
+  box.append(el("div", { class: "row" }, el("button", { class: "btn p", onclick: () => saveDraft(date) }, live ? "Update menu" : "Post menu"),
+    live && el("button", { class: "btn", onclick: e => { if (armed) return patchDay(date, { published: false }, "Menu taken down."); armed = true; e.target.textContent = "Tap again to take down"; } }, "Take down")));
+  return el("div", { id: "form-" + date }, box);
+}
+function summary(day) {
+  const votes = S.votes[day.date] || [], t = tally(day, votes), by = c => votes.filter(v => v.choice === c).map(v => v.name).sort();
+  const seen = new Set(votes.map(v => v.uid));
+  const stale = votes.filter(v => v.choice !== OUT && v.choice !== OTHER && !(v.choice in t.n)).map(v => v.name);
+  // Restrictions for anyone not marked as staying home. Once a lunch wins, "special" is who can't eat it.
+  const choice = Object.fromEntries(votes.map(v => [v.uid, v.choice])), closed = !isOpen(day);
+  const needs = (S.needs[day.date] || []).filter(n => choice[n.uid] !== OUT && (!closed || choice[n.uid])).map(n => {
+    const ids = n.cant.filter(id => id in t.n);
+    return { ids, all: ids.length === day.options.length, line: `${n.name}: can't eat ${ids.length === day.options.length ? "anything on the menu" : ids.map(id => day.options.find(o => o.id === id).name).join(", ")}${n.note ? `. "${n.note}"` : ""}${choice[n.uid] ? "" : " (hasn't voted yet)"}` };
+  }).filter(n => n.ids.length).sort((a, b) => a.line.localeCompare(b.line));
+  const special = closed && t.winner ? needs.filter(n => n.all || n.ids.includes(t.winner.id)) : needs;
+  const needHead = closed && t.winner ? `Order something else for ${people(special.length)}` : `Food restrictions: ${special.length}`;
+  return { t, special, needHead, groups: [...day.options.map(o => [`${o.name}: ${t.n[o.id]}`, by(o.id)]), ...(stale.length ? [["Coming, needs to pick again: " + stale.length, stale]] : []),
+    ...(by(OTHER).length ? [["Coming, can't eat anything on the menu: " + by(OTHER).length, by(OTHER)]] : []),
+    ["Not coming in: " + by(OUT).length, by(OUT)]], waiting: S.people.filter(p => !seen.has(p.uid)).map(p => p.name).sort() };
+}
+function manageResults(date) {
+  const day = S.days[date]; if (!day?.published) return el("div");
+  const { t, groups, waiting, special, needHead } = summary(day), open = isOpen(day);
+  const head = open ? "Voting is open" : t.winner ? "Order: " + t.winner.name : t.lead.length ? "Tied. Choose the winner:" : "No votes came in";
+  return el("div", { class: "count" }, el("div", { class: "big" }, String(t.coming)), el("div", {}, "coming in"), el("p", { class: "msg" }, el("strong", {}, head)),
+    !open && t.lead.length > 1 && el("div", { class: "row" }, t.lead.map(o => el("button", { class: "btn" + (day.winner === o.id ? " p" : ""), onclick: () => patchDay(date, { winner: o.id }, o.name + " it is.") }, o.name))),
+    special.length > 0 && el("div", { class: "needs" }, el("strong", {}, needHead), el("ul", {}, special.map(n => el("li", {}, n.line)))),
+    el("dl", {}, [...groups, ["No answer, not counted: " + waiting.length, waiting]].flatMap(([h, list]) => [el("dt", {}, h), list.length > 0 && el("dd", {}, list.join(", "))])),
+    el("div", { class: "row" }, el("button", { class: "btn", onclick: async () => {
+      const text = [dayName(date), `${t.coming} coming in`, head,
+        ...(special.length ? [needHead + ":", ...special.map(n => "- " + n.line)] : []), ...groups.map(([h, l]) => h + (l.length ? ` (${l.join(", ")})` : ""))].join("\n");
+      try { await navigator.clipboard.writeText(text); toast("Summary copied."); } catch (e) { toast("Copying isn't allowed in this browser."); }
+    } }, "Copy summary")));
+}
+let formKey = "";
+function manageScreen(force) {
+  const dates = OFFICE_DAYS.map(w => iso(addDays(S.week, w - 1)));
+  // Rebuild the form only when the saved menu changes, so live votes never interrupt typing
+  const key = JSON.stringify([savedList(), dates.map(d => [d, S.days[d]])]);
+  if (force || key !== formKey || !$("mg")) {
+    formKey = key;
+    // Untouched drafts are refreshed here only: the form on screen must keep pointing at its own draft
+    for (const d of dates) if (S.drafts[d] && !S.drafts[d].dirty) delete S.drafts[d];
+    const move = n => () => { S.week = addDays(S.week, n); render(true); };
+    $("main").replaceChildren(el("div", { id: "mg" },
+      el("div", { class: "week" }, el("button", { class: "btn", "aria-label": "Previous week", disabled: S.week <= monday(new Date()), onclick: move(-7) }, "‹"),
+        el("strong", {}, "Week of " + S.week.toLocaleDateString("en-US", { month: "long", day: "numeric" })),
+        el("button", { class: "btn", "aria-label": "Next week", onclick: move(7) }, "›")),
+      dates.map(d => { const f = manageForm(d); f.firstChild.append(el("div", { id: "res-" + d })); return f; })));
+  }
+  for (const d of dates) $("res-" + d).replaceChildren(manageResults(d));
+}
+
+// ============ RENDER ============
+function render(force) {
+  $("signout").hidden = DEMO || !S.user;
+  $("tabs").hidden = !S.manager;
+  for (const t of ["vote", "manage"]) $("tab-" + t).setAttribute("aria-selected", String(S.tab === t));
+  $("demoswitch").textContent = S.manager ? "View as a coworker" : "View as the office manager";
+  const main = $("main");
+  if (!S.ready) return main.replaceChildren(el("div", { class: "empty" }, el("h2", {}, "Loading")));
+  if (!S.user) return main.replaceChildren(el("div", { class: "empty" }, el("h2", {}, "Vote on office lunch"),
+    el("p", {}, "Tell us which days you're coming in, and pick what we order."), el("button", { class: "btn p", onclick: () => store.signIn() }, "Sign in with Google"), S.err && el("p", { class: "err", role: "alert" }, S.err)));
+  if (S.err) return main.replaceChildren(el("p", { class: "err", role: "alert" }, S.err));
+  if (S.tab === "manage" && S.manager) return S.loaded ? manageScreen(force === true) : main.replaceChildren("Loading");
+  main.replaceChildren(...voteScreen());
+}
+
+// ============ INIT ============
+$("ver").textContent = VERSION;
+setParty(party);
+$("partybtn").onclick = () => { setParty(!party); try { localStorage.setItem("lunchLook", party ? "party" : "normal"); } catch (e) {} };
+$("demo").hidden = !DEMO;
+$("signout").onclick = () => store.signOut();
+for (const t of ["vote", "manage"]) $("tab-" + t).onclick = () => { S.tab = t; render(true); scrollTo(0, 0); };
+$("demoswitch").onclick = () => { S.manager = !S.manager; S.tab = S.manager ? "manage" : "vote"; render(true); };
+render();
+try { store = DEMO ? demoStore() : await firebaseStore(); await store.start(); }
+catch (e) { console.error(e); $("main").replaceChildren(el("p", { class: "err" }, "The app could not start. Check your connection and reload.")); }
+// Moves cards from open to closed when the cutoff passes
+setInterval(() => { if (S.user && !S.err) render(); }, 20000);
+</script>
+</body>
+</html>
