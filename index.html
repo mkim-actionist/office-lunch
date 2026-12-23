@@ -101,6 +101,12 @@ dialog h2{font-size:20px;}
 .chk input{appearance:auto;-webkit-appearance:auto;width:24px;min-height:0;height:24px;padding:0;flex:none;accent-color:var(--red);}
 .chk span{overflow-wrap:anywhere;}
 
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+.chip{min-height:44px;padding:8px 14px;border:1px solid var(--blue);border-radius:99px;background:#fff;text-align:left;overflow-wrap:anywhere;max-width:100%;}
+.chip[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:700;}
+.chip.del{border-color:var(--red);}
+.empty .err{display:inline-block;margin:18px auto 0;text-align:left;}
+
 /* ============ PARTY MODE (body.party) ============ */
 .emo,#sky,#buddy{display:none;}
 .acts{margin-left:auto;display:flex;gap:14px;}
@@ -172,6 +178,9 @@ dialog h2{font-size:20px;}
 .party .count{background:#fff;border:4px dashed var(--hd);border-radius:26px;}
 .party .count .big{font-size:76px;font-weight:800;color:var(--hd);}
 .party .needs{border:4px solid var(--pi);border-radius:22px;background:var(--pop);font-size:16px;}
+.party .chip{border:3px solid var(--pi);font-size:17px;font-weight:700;background:#fff;}
+.party .chip[aria-pressed=true]{background:var(--o2);color:var(--pi);box-shadow:0 4px 0 var(--pi);}
+.party .chip.del{background:#ffd9d6;}
 .party dialog{border:5px solid var(--pi);border-radius:34px;background:var(--c1);color:var(--pi);}
 .party .chk{border:4px solid var(--pi);border-radius:22px;font-size:18px;font-weight:700;}
 .party .cant{font-size:16px;}
@@ -212,7 +221,7 @@ const FIREBASE = {
 const GOOGLE_CLIENT_ID = "883688193371-35rd0v8fcec308vv16t1ler6uegrn832.apps.googleusercontent.com";            // ends in .apps.googleusercontent.com
 const WORK_DOMAIN = "actionistconsulting.com"; // also listed in firestore.rules
 const OFFICE_DAYS = [2, 4];             // 2 = Tuesday, 4 = Thursday
-const VERSION = "v5";                   // bump on every update
+const VERSION = "v6";                   // bump on every update
 // ========================================================================
 
 const DEMO = !FIREBASE.apiKey;
@@ -270,7 +279,7 @@ const isOpen = day => Date.now() < day.closesAt;
 const people = n => n === 1 ? "1 person" : n + " people";
 
 // ============ STATE ============
-const S = { user: null, manager: false, ready: false, loaded: false, tab: "vote", days: {}, votes: {}, needs: {}, people: [], week: firstWeek(), drafts: {}, err: "" };
+const S = { user: null, manager: false, ready: false, loaded: false, tab: "vote", days: {}, votes: {}, needs: {}, people: [], saved: null, editSaved: false, week: firstWeek(), drafts: {}, err: "" };
 let store;
 
 // ============ STORE: FIREBASE ============
@@ -314,7 +323,7 @@ async function firebaseStore() {
     async start() {
       await finishSignIn();
       U.onAuthStateChanged(auth, async u => {
-        stopAll(); Object.assign(S, { user: null, manager: false, loaded: false, days: {}, votes: {}, needs: {}, people: [], drafts: {}, tab: "vote" });
+        stopAll(); Object.assign(S, { user: null, manager: false, loaded: false, days: {}, votes: {}, needs: {}, people: [], saved: null, editSaved: false, drafts: {}, tab: "vote" });
         if (u) {
           const email = (u.email || "").toLowerCase();
           if (!email.endsWith("@" + WORK_DOMAIN)) {
@@ -331,6 +340,8 @@ async function firebaseStore() {
             S.days = {}; q.forEach(d => { const x = d.data(); S.days[d.id] = { ...x, closesAt: x.closesAt.toMillis() }; });
             S.loaded = true; syncVotes(); render();
           }, fail));
+          // Saved lunches sit beside the menus as days/_options, so the same manager-only write rule covers them
+          if (S.manager) stops.push(F.onSnapshot(F.doc(db, "days", "_options"), d => { S.saved = d.exists() ? d.data().names || [] : null; render(); }, fail));
           if (S.manager) stops.push(F.onSnapshot(F.collection(db, "people"), q => { S.people = q.docs.map(d => ({ uid: d.id, ...d.data() })); render(); }, fail));
         }
         S.ready = true; render();
@@ -348,6 +359,8 @@ async function firebaseStore() {
     vote: (date, choice) => F.setDoc(F.doc(db, "days", date, "votes", S.user.uid), { choice, name: S.user.name, email: S.user.email, at: F.serverTimestamp() }),
     saveNeed: (date, need) => { const ref = F.doc(db, "days", date, "needs", S.user.uid);
       return need ? F.setDoc(ref, { ...need, name: S.user.name, email: S.user.email, at: F.serverTimestamp() }) : F.deleteDoc(ref); },
+    addSaved: names => F.setDoc(F.doc(db, "days", "_options"), { names: F.arrayUnion(...names) }, { merge: true }),
+    dropSaved: name => F.setDoc(F.doc(db, "days", "_options"), { names: S.saved ? F.arrayRemove(name) : savedList().filter(n => n !== name) }, { merge: true }),
     saveDay: (date, d) => F.setDoc(F.doc(db, "days", date), { ...d, date, optionIds: d.options.map(o => o.id), closesAt: F.Timestamp.fromMillis(d.closesAt) })
   };
 }
@@ -370,11 +383,14 @@ function demoStore() {
         S.needs[date] = i ? [] : [{ uid: "p1", name: names[1], cant: ["c"], note: "Shellfish allergy. Chicken or veggie is great." }, { uid: "p6", name: names[6], cant: ["a", "b", "c"], note: "Gluten free" }];
         if (!i) S.votes[date].push({ uid: "p6", name: names[6], choice: OTHER });
       });
+      S.saved = ["Taco bar", "Pizza", "Sushi", "Ramen", "Deli sandwiches", "Burrito bar", "Big salads"];
       S.ready = S.loaded = true; render();
     },
     signIn() {}, signOut() {},
     async vote(date, choice) { S.votes[date] = (S.votes[date] || []).filter(v => v.uid !== "me").concat({ uid: "me", name: "You", choice }); render(); },
     async saveNeed(date, need) { S.needs[date] = S.needs[date].filter(n => n.uid !== "me").concat(need ? { uid: "me", name: "You", ...need } : []); render(); },
+    async addSaved(names) { S.saved = [...new Set([...S.saved, ...names])]; render(); },
+    async dropSaved(name) { S.saved = S.saved.filter(n => n !== name); render(); },
     async saveDay(date, d) { S.needs[date] ||= []; S.days[date] = { ...d, date }; render(); }
   };
 }
@@ -585,6 +601,33 @@ function draftFor(date) {
     : { options: [{ id: newId(), name: "" }, { id: newId(), name: "" }], cutoff: localInput(defaultCutoff(date)), dirty: false };
   return S.drafts[date];
 }
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// Until the first save creates the list, offer whatever is already on posted menus
+const savedList = () => (S.saved || Object.values(S.days).flatMap(d => d.options.map(o => o.name)).filter((n, i, all) => all.findIndex(m => same(m, n)) === i)).slice().sort((a, b) => a.localeCompare(b));
+async function rememberOptions(names) {
+  const add = [...(S.saved ? [] : savedList()), ...names].filter((n, i, all) => all.findIndex(m => same(m, n)) === i && !(S.saved || []).some(m => same(m, n)));
+  if (add.length) try { await store.addSaved(add); } catch (e) { console.error(e); toast("Menu posted, but new lunches weren't added to your saved list."); }
+}
+function toggleSaved(date, name) {
+  const dr = draftFor(date), at = dr.options.findIndex(o => same(o.name, name));
+  if (at >= 0) dr.options.splice(at, 1);
+  else {
+    // Putting back a lunch that is still on the posted menu keeps its votes
+    const was = S.days[date]?.options.find(o => same(o.name, name)), item = { id: was?.id || newId(), name };
+    const blank = dr.options.findIndex(o => !o.name.trim());
+    if (blank >= 0) dr.options[blank] = item; else dr.options.push(item);
+  }
+  dr.dirty = true; dr.err = ""; render(true);
+}
+function savedChips(date) {
+  const list = savedList(), dr = draftFor(date); if (!list.length) return null;
+  const edit = S.editSaved;
+  return el("div", {}, el("div", { class: "lab" }, edit ? "Tap a lunch to delete it from your saved list" : "Tap to add a saved lunch"),
+    el("div", { class: "chips" }, list.map(name => edit
+      ? el("button", { class: "chip del", "aria-label": "Delete " + name + " from saved lunches", onclick: async () => { try { await store.dropSaved(name); toast(name + " deleted from your saved list."); } catch (e) { console.error(e); toast("Not deleted. Try again."); } } }, "✕ " + name)
+      : el("button", { class: "chip", "data-name": name, "aria-pressed": String(dr.options.some(o => same(o.name, name))), onclick: () => toggleSaved(date, name) }, name))),
+    el("button", { class: "link", onclick: () => { S.editSaved = !edit; render(true); } }, edit ? "Done" : "Edit saved list"));
+}
 async function saveDraft(date) {
   const dr = draftFor(date), options = dr.options.map(o => ({ id: o.id, name: o.name.trim() })).filter(o => o.name);
   const closesAt = new Date(dr.cutoff).getTime(), names = options.map(o => o.name.toLowerCase());
@@ -596,6 +639,7 @@ async function saveDraft(date) {
     const old = S.days[date];
     await store.saveDay(date, { options, closesAt, published: true, winner: closesAt > Date.now() ? null : old?.winner || null });
     delete S.drafts[date]; render(true); toast(old?.published ? "Menu updated." : "Menu posted.");
+    await rememberOptions(options.map(o => o.name));
   } catch (e) { console.error(e); toast("Not saved. Try again."); }
 }
 async function patchDay(date, patch, msg) {
@@ -608,11 +652,12 @@ function manageForm(date) {
   const votesOn = id => (S.votes[date] || []).filter(v => v.choice === id).length;
   const hints = {};
   const box = el("section", { class: "day" }, el("h2", {}, dayName(date)),
-    el("p", { class: "when" }, live ? "Posted. Changes show up for everyone when you update." : "Not posted yet."), el("div", { class: "lab" }, "Lunch options"));
+    el("p", { class: "when" }, live ? "Posted. Changes show up for everyone when you update." : "Not posted yet."), savedChips(date) || "", el("div", { class: "lab" }, "Lunch options for this day"));
   dr.options.forEach((o, i) => {
     box.append(el("div", { class: "orow" },
       el("input", { value: o.name, maxlength: "80", placeholder: "Option " + (i + 1), "aria-label": `Option ${i + 1} for ${dayName(date)}`,
-        oninput: e => { o.name = e.target.value; dr.dirty = true; hints[o.id].hidden = !votesOn(o.id); } }),
+        oninput: e => { o.name = e.target.value; dr.dirty = true; hints[o.id].hidden = !votesOn(o.id);
+          box.querySelectorAll(".chip[data-name]").forEach(c => c.setAttribute("aria-pressed", String(dr.options.some(x => same(x.name, c.dataset.name))))); } }),
       el("button", { class: "btn", "aria-label": `Remove option ${i + 1}`, onclick: () => { dr.options.splice(i, 1); dr.dirty = true; render(true); } }, "✕")));
     box.append(hints[o.id] = el("p", { class: "hint", hidden: true }, "Votes on this option will stay with the new name. To swap it for a different lunch, remove it and add a new one."));
   });
@@ -661,7 +706,7 @@ let formKey = "";
 function manageScreen(force) {
   const dates = OFFICE_DAYS.map(w => iso(addDays(S.week, w - 1)));
   // Rebuild the form only when the saved menu changes, so live votes never interrupt typing
-  const key = JSON.stringify(dates.map(d => [d, S.days[d]]));
+  const key = JSON.stringify([savedList(), dates.map(d => [d, S.days[d]])]);
   if (force || key !== formKey || !$("mg")) {
     formKey = key;
     // Untouched drafts are refreshed here only: the form on screen must keep pointing at its own draft
